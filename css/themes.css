@@ -1,0 +1,55 @@
+/* Hoa văn, khung lá bài và bảng quẻ riêng cho từng giao diện. Màu nằm trong data/themes.json. */
+
+/* 1. Rider-Waite-Smith: nền tối viền vàng đồng · Giấy Dó Mực Tàu */
+[data-theme="rws"] .card-face { box-shadow: 0 0 0 1px #1a1305 inset, 0 8px 28px rgba(212, 169, 79, .25); }
+[data-theme="rws"] .board {
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(120, 95, 55, .16) 0 2px, transparent 3px),
+    radial-gradient(circle at 70% 65%, rgba(120, 95, 55, .13) 0 1px, transparent 2px),
+    repeating-linear-gradient(97deg, transparent 0 11px, rgba(140, 115, 70, .07) 11px 12px);
+  background-size: 47px 53px, 31px 37px, auto;
+}
+[data-theme="rws"] .yao i { border-radius: 40% 12% 35% 15%; }
+
+/* 2. Marseille: giấy cũ · Đá Ngọc Bích */
+[data-theme="marseille"] body {
+  background-image:
+    radial-gradient(ellipse at top, rgba(255, 250, 230, .7), transparent 60%),
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(110, 80, 40, .05) 3px 4px);
+}
+[data-theme="marseille"] .card-face { border: 6px double var(--frame); border-radius: 4px; background: #efe2c0; }
+[data-theme="marseille"] .card-back { border-radius: 4px; color: #f3dfae; }
+[data-theme="marseille"] .panel { box-shadow: 0 3px 14px rgba(90, 60, 20, .18); border-radius: 6px; }
+[data-theme="marseille"] .board {
+  background-image:
+    radial-gradient(ellipse at 25% 20%, rgba(190, 245, 215, .35), transparent 45%),
+    radial-gradient(ellipse at 80% 80%, rgba(10, 60, 45, .55), transparent 55%),
+    linear-gradient(135deg, transparent 40%, rgba(200, 255, 225, .18) 48%, transparent 56%);
+  border-radius: 28px;
+}
+
+/* 3. Oswald Wirth: xanh đen điểm vàng kim · Gỗ Trầm Hương */
+[data-theme="wirth"] body {
+  background-image:
+    radial-gradient(circle, rgba(240, 199, 94, .35) 0 1px, transparent 2px),
+    radial-gradient(circle, rgba(233, 238, 249, .25) 0 1px, transparent 2px),
+    linear-gradient(180deg, var(--bg2), var(--bg) 520px);
+  background-size: 130px 170px, 79px 97px, auto;
+}
+[data-theme="wirth"] .card-face { border: 2px solid var(--frame); outline: 1px solid var(--frame); outline-offset: 4px; border-radius: 14px; }
+[data-theme="wirth"] .spread { padding: 6px; }
+[data-theme="wirth"] .board {
+  background-image:
+    repeating-linear-gradient(92deg, rgba(30, 15, 5, .35) 0 2px, transparent 2px 9px, rgba(190, 130, 70, .16) 9px 11px, transparent 11px 23px);
+}
+[data-theme="wirth"] .yao i { background: #f0c75e; box-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+
+/* 4. Sola Busca: trầm ấm kiểu bảo tàng · Đêm Trăng Tối Giản */
+[data-theme="solabusca"] .card-face { border: 9px solid #3d2a1b; outline: 1px solid var(--frame); border-radius: 2px; box-shadow: 0 12px 30px rgba(0, 0, 0, .6); }
+[data-theme="solabusca"] .card-back { border-radius: 2px; }
+[data-theme="solabusca"] .panel { border-radius: 4px; }
+[data-theme="solabusca"] .board {
+  background-image: radial-gradient(circle at 86% 18%, #f4f0da 0 22px, rgba(244, 240, 218, .18) 23px 34px, transparent 60px);
+  border-width: 1px;
+}
+[data-theme="solabusca"] .yao i { border-radius: 99px; }
