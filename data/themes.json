@@ -1,0 +1,56 @@
+{
+  "themes": [
+    {
+      "id": "rws",
+      "label": "Rider-Waite-Smith (1909)",
+      "ichingLabel": "Giấy Dó Mực Tàu",
+      "symbol": "✦",
+      "artFolder": null,
+      "vars": {
+        "--bg": "#0f0d12", "--bg2": "#1d1822", "--panel": "#1c1820", "--text": "#f1e9d8", "--muted": "#b3a894",
+        "--accent": "#d4a94f", "--on-accent": "#1a1305", "--line": "#4a3d2a", "--frame": "#b8903f",
+        "--back-a": "#2b1d3a", "--back-b": "#120c1b", "--board": "#efe6d2", "--ink": "#1d1a16",
+        "--art-filter": "none"
+      }
+    },
+    {
+      "id": "marseille",
+      "label": "Phong cách Tarot de Marseille",
+      "ichingLabel": "Đá Ngọc Bích",
+      "symbol": "⚜",
+      "artFolder": null,
+      "vars": {
+        "--bg": "#e9ddc0", "--bg2": "#d9c79f", "--panel": "#f6eed9", "--text": "#33231a", "--muted": "#6f5b45",
+        "--accent": "#9c3527", "--on-accent": "#fff6e6", "--line": "#b9a27a", "--frame": "#7d2a20",
+        "--back-a": "#9c3527", "--back-b": "#23405c", "--board": "#2f6b57", "--ink": "#eefaf1",
+        "--art-filter": "sepia(0.45) saturate(1.25) contrast(1.05)"
+      }
+    },
+    {
+      "id": "wirth",
+      "label": "Phong cách Oswald Wirth (1889)",
+      "ichingLabel": "Gỗ Trầm Hương",
+      "symbol": "☉",
+      "artFolder": null,
+      "vars": {
+        "--bg": "#07101f", "--bg2": "#10203c", "--panel": "#0f1b31", "--text": "#e9eef9", "--muted": "#9fb0cc",
+        "--accent": "#f0c75e", "--on-accent": "#14100a", "--line": "#2d4268", "--frame": "#f0c75e",
+        "--back-a": "#173058", "--back-b": "#080f1f", "--board": "#5a3a24", "--ink": "#f7e6c8",
+        "--art-filter": "saturate(1.15) hue-rotate(-8deg) contrast(1.08)"
+      }
+    },
+    {
+      "id": "solabusca",
+      "label": "Phong cách Sola Busca (thế kỷ 15)",
+      "ichingLabel": "Đêm Trăng Tối Giản",
+      "symbol": "❦",
+      "artFolder": null,
+      "vars": {
+        "--bg": "#1b120e", "--bg2": "#2c1d16", "--panel": "#2a1c15", "--text": "#f0e0cb", "--muted": "#bda48a",
+        "--accent": "#cf8a4a", "--on-accent": "#1f1006", "--line": "#5a3d2b", "--frame": "#8f6a3e",
+        "--back-a": "#5b2a1c", "--back-b": "#24120c", "--board": "#10131c", "--ink": "#dfe6f5",
+        "--art-filter": "sepia(0.6) saturate(0.9) brightness(0.93) contrast(1.1)"
+      }
+    }
+  ]
+}
