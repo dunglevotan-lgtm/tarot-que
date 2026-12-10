@@ -56,14 +56,17 @@
     renderHeader();
 
     document.querySelectorAll('.tabs button').forEach((b) =>
-      b.addEventListener('click', () => { location.hash = b.dataset.tab; }));
+      b.addEventListener('click', () => {
+        location.hash = b.dataset.tab;
+        window.scrollTo(0, 0);
+      }));
+    TQ.initModal();
     document.getElementById('theme-toggle').addEventListener('click', () => {
       TQ.state.useOriginal = !TQ.state.useOriginal;
       TQ.save();
       TQ.applyTheme();
       document.querySelectorAll('.card-back span').forEach((s) => { s.textContent = TQ.theme.symbol; });
     });
-    document.querySelector('#modal .close').addEventListener('click', () => document.getElementById('modal').close());
     window.addEventListener('hashchange', () => showTab(current()));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNewDay(); });
     // Tab khác vừa lưu thì đọc lại, tránh ghi đè nhật ký của nhau

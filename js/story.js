@@ -151,20 +151,35 @@
     return canvas;
   };
 
-  TQ.downloadStory = async function (result) {
+  /* Hiện ảnh trước: điện thoại có thể nhấn giữ để lưu, hoặc bấm chia sẻ thẳng lên Story. */
+  TQ.showStory = async function (result) {
+    TQ.toast('Đang tạo ảnh…');
     const canvas = await TQ.drawStory(result);
+    const name = `tarot-que-${result.date}.png`;
     canvas.toBlob((blob) => {
       if (!blob) {
         TQ.toast('Không tạo được ảnh trên trình duyệt này.');
         return;
       }
-      const url = URL.createObjectURL(blob);
-      const link = TQ.el('a', { href: url, download: `tarot-que-${result.date}.png` });
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-      TQ.toast('Đã tạo ảnh Story.');
+      const data = canvas.toDataURL('image/png');
+      const file = new File([blob], name, { type: 'image/png' });
+      const canShare = Boolean(navigator.canShare && navigator.canShare({ files: [file] }));
+      const download = () => {
+        const link = TQ.el('a', { href: data, download: name });
+        document.body.append(link);
+        link.click();
+        link.remove();
+      };
+      document.getElementById('toast').hidden = true;
+      TQ.openModal(
+        TQ.el('img', { class: 'story-preview', src: data, alt: 'Ảnh Story vừa tạo' }),
+        TQ.el('p', { class: 'note' }, 'Có thể nhấn giữ vào ảnh để lưu.'),
+        TQ.el('div', { class: 'row' },
+          canShare ? TQ.el('button', {
+            type: 'button', class: 'btn primary',
+            onclick: () => navigator.share({ files: [file] }).catch(() => {}),
+          }, 'Chia sẻ') : null,
+          TQ.el('button', { type: 'button', class: canShare ? 'btn' : 'btn primary', onclick: download }, 'Tải ảnh về')));
     }, 'image/png');
   };
 })();

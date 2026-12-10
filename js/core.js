@@ -111,8 +111,19 @@ TQ.toast = function (message) {
 TQ.openModal = function (...nodes) {
   const modal = document.getElementById('modal');
   document.getElementById('modal-body').replaceChildren(...nodes);
-  modal.showModal();
+  if (!modal.open) {
+    modal.showModal();
+    history.pushState({ modal: true }, ''); // để nút Back của điện thoại đóng hộp thay vì thoát web
+  }
   modal.scrollTop = 0;
+};
+
+TQ.initModal = function () {
+  const modal = document.getElementById('modal');
+  modal.querySelector('.close').addEventListener('click', () => modal.close());
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); }); // chạm ra ngoài
+  modal.addEventListener('close', () => { if (history.state && history.state.modal) history.back(); });
+  window.addEventListener('popstate', () => { if (modal.open) modal.close(); });
 };
 
 /* ---------- Dữ liệu ---------- */
@@ -142,6 +153,10 @@ TQ.applyTheme = function () {
   const root = document.documentElement;
   root.dataset.theme = TQ.theme.id;
   for (const [key, value] of Object.entries(TQ.theme.vars)) root.style.setProperty(key, value);
+  // Thanh trình duyệt, bàn phím và danh sách chọn theo đúng tông sáng/tối
+  const [r, g, b] = TQ.theme.vars['--bg'].match(/[0-9a-f]{2}/gi).map((x) => parseInt(x, 16));
+  root.style.colorScheme = (r * 299 + g * 587 + b * 114) / 1000 > 128 ? 'light' : 'dark';
+  document.querySelector('meta[name="theme-color"]').content = TQ.theme.vars['--bg2'];
   document.getElementById('theme-name').textContent =
     `${weekly.label} · ${weekly.ichingLabel}` + (overridden ? ' (đang xem bộ gốc)' : '');
   const toggle = document.getElementById('theme-toggle');

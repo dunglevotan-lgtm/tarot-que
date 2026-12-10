@@ -105,13 +105,13 @@
   TQ.readingOf = (item) => item.card[item.reversed ? 'reversed' : 'upright'];
 
   TQ.actionButtons = (result) => el('div', { class: 'row actions' },
-    el('button', { type: 'button', class: 'btn primary', onclick: () => TQ.downloadStory(result) },
+    el('button', { type: 'button', class: 'btn primary', onclick: () => TQ.showStory(result) },
       'Tải ảnh lưu niệm (Story 9:16)'),
     el('button', { type: 'button', class: 'btn', onclick: () => TQ.copy(TQ.buildPrompt(result)) },
       'Copy Prompt luận sâu'));
 
   /* Kết quả Tarot: chỉ số ở trên, luận từng lá ở dưới. */
-  TQ.tarotResult = function (result) {
+  TQ.tarotResult = function (result, withActions = true) {
     const readings = result.cards.map(TQ.readingOf);
     const last = readings[readings.length - 1];
     const seed = `${result.date}|${result.cards.map((x) => x.card.id + x.reversed).join()}`;
@@ -122,11 +122,11 @@
         el('p', { class: 'sub' }, `${item.card.name} · ${item.reversed ? 'Lá ngược' : 'Lá xuôi'}`),
         el('blockquote', {}, readings[i].quote),
         TQ.readingSections(readings[i]))),
-      TQ.actionButtons(result));
+      withActions ? TQ.actionButtons(result) : null);
   };
 
   /* Kết quả quẻ: chủ → hào động → hỗ → biến. */
-  TQ.ichingResult = function (result) {
+  TQ.ichingResult = function (result, withActions = true) {
     const { primary, mutual, changed, moving } = result.cast;
     const brief = (title, hex, hint) => el('article', { class: 'panel' },
       el('h3', {}, `${title}: ${hex.id}. ${hex.name} (${hex.han})`),
@@ -148,6 +148,6 @@
           : el('p', {}, 'Không có hào động: tình thế đang ổn định, cứ theo lời Quẻ Chủ.')),
       brief('Quẻ Hỗ', mutual, 'Diễn biến ngầm, điều đang vận động bên trong.'),
       changed ? brief('Quẻ Biến', changed, 'Xu hướng nếu mọi việc tiếp diễn.') : null,
-      TQ.actionButtons(result));
+      withActions ? TQ.actionButtons(result) : null);
   };
 })();

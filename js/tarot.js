@@ -23,6 +23,7 @@
         button.disabled = true;
         button.textContent = 'Đang xào…';
         pile.classList.add('shuffling');
+        stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
         await wait(2000);
         fan();
       });
@@ -34,14 +35,14 @@
         const slots = el('div', { class: 'slots' }, labels.map((label) =>
           el('div', { class: 'slot' }, el('div', { class: 'slot-box' }), el('small', {}, label))));
         const say = () => {
-          hint.textContent = `Chọn lá ${picked.length + 1}/${labels.length} (${labels[picked.length]}). Vuốt ngang để xem hết bộ bài.`;
+          hint.textContent = `Chạm chọn lá ${picked.length + 1}/${labels.length}: ${labels[picked.length]}`;
         };
-        const rows = [0, 1, 2].map((row) => el('div', { class: 'fan-row' },
-          deck.slice(row * 26, row * 26 + 26).map((card, i) => {
-            const button2 = el('button', { type: 'button', class: 'fan-card', 'aria-label': `Lá úp số ${row * 26 + i + 1}` }, TQ.cardBack());
-            button2.style.setProperty('--r', `${(i - 12.5) * 0.9}deg`);
-            button2.style.setProperty('--y', `${Math.pow(i - 12.5, 2) * 0.11}px`);
-            button2.style.setProperty('--d', `${(row * 26 + i) * 8}ms`);
+        const rows = [0, 1, 2, 3, 4, 5].map((row) => el('div', { class: 'fan-row' },
+          deck.slice(row * 13, row * 13 + 13).map((card, i) => {
+            const button2 = el('button', { type: 'button', class: 'fan-card', 'aria-label': `Lá úp số ${row * 13 + i + 1}` }, TQ.cardBack());
+            button2.style.setProperty('--r', `${(i - 6) * 1.3}deg`);
+            button2.style.setProperty('--y', `${Math.pow(i - 6, 2) * 0.22}px`);
+            button2.style.setProperty('--d', `${(row * 13 + i) * 6}ms`);
             button2.addEventListener('click', () => pick(button2, card));
             return button2;
           })));
@@ -63,7 +64,7 @@
 
         say();
         stage.replaceChildren(hint, slots, fanBox);
-        fanBox.scrollLeft = (fanBox.scrollWidth - fanBox.clientWidth) / 2;
+        stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     });
   };
@@ -82,6 +83,11 @@
       return;
     }
     stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Mạng chậm: đợi ảnh (tối đa 4 giây) rồi mới lật, tránh lật ra khung trống
+    await Promise.race([
+      Promise.all([...stage.querySelectorAll('.art img')].map((img) => img.decode().catch(() => {}))),
+      wait(4000),
+    ]);
     for (const f of flips) {
       await wait(600);
       f.flip();
@@ -168,14 +174,16 @@
         return;
       }
       error.textContent = '';
+      question.blur(); // đóng bàn phím điện thoại
       form.hidden = true;
       out.replaceChildren();
+      const asked = el('p', { class: 'question' }, `“${q}”`);
+      form.after(asked);
       const labels = spread.value === '3' ? ['Quá khứ', 'Hiện tại', 'Tương lai'] : ['Câu trả lời'];
       TQ.ritual(stage, labels).then(async (items) => {
         const result = record('ask', q, items, `Hỏi việc cụ thể, trải ${items.length} lá Tarot`);
         await TQ.reveal(stage, items, true);
         out.replaceChildren(
-          el('p', { class: 'question' }, `“${q}”`),
           TQ.tarotResult(result),
           el('button', { type: 'button', class: 'btn', onclick: () => TQ.renderAsk(root) }, 'Hỏi câu khác'));
       });
@@ -186,12 +194,14 @@
 
   /* ---------- Hỏi nhanh Có / Không ---------- */
   TQ.renderYesNo = function (root) {
-    const question = el('input', { type: 'text', maxlength: 150, id: 'yn-q', placeholder: 'Ví dụ: Tối nay có nên nhắn tin trước không?' });
+    const question = el('input', { type: 'text', maxlength: 150, id: 'yn-q', enterkeyhint: 'send', placeholder: 'Ví dụ: Có nên nhắn tin trước?' });
     const error = el('p', { class: 'error', role: 'alert' });
     const out = el('div', {});
     const buttons = [];
+    let busy = false;
 
     async function ask(tool) {
+      if (busy) return;
       const q = question.value.trim();
       if (q.length < 3) {
         error.textContent = 'Hãy nhập câu hỏi ngắn trước đã.';
@@ -199,6 +209,8 @@
         return;
       }
       error.textContent = '';
+      busy = true;
+      question.blur();
       buttons.forEach((b) => { b.disabled = true; });
       const stage = el('div', { class: 'stage' });
       out.replaceChildren(stage);
@@ -233,15 +245,18 @@
           el('strong', {}, result.verdict),
           reading.reasons.map((r) => el('p', {}, r))),
         el('details', {}, el('summary', {}, 'Xem chỉ số và luận chi tiết'),
-          result.cards ? TQ.tarotResult(result) : TQ.ichingResult(result)),
+          result.cards ? TQ.tarotResult(result, false) : TQ.ichingResult(result, false)),
         TQ.actionButtons(result));
+      out.querySelector('.verdict').scrollIntoView({ behavior: 'smooth', block: 'center' });
       buttons.forEach((b) => { b.disabled = false; });
+      busy = false;
     }
 
     for (const [tool, label] of [['tarot', 'Rút 1 lá Tarot'], ['iching', 'Gieo 1 quẻ nhanh']]) {
       buttons.push(el('button', { type: 'button', class: 'btn primary', onclick: () => ask(tool) }, label));
     }
-    question.addEventListener('keydown', (e) => { if (e.key === 'Enter') ask('tarot'); });
+    // isComposing: bộ gõ tiếng Việt đang ghép chữ thì chưa gửi
+    question.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) ask('tarot'); });
 
     root.replaceChildren(el('h2', {}, 'Hỏi nhanh Có / Không'),
       el('div', { class: 'panel' }, el('label', { for: 'yn-q' }, 'Câu hỏi ngắn'), question, error,

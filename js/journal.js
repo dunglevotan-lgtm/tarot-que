@@ -133,20 +133,21 @@
     const entries = history.slice(0, journalLimit).map((h) => {
       const note = el('textarea', { rows: 2, maxlength: 2000, placeholder: 'Ghi chú đối chiếu cuối ngày: chuyện gì đã xảy ra?' });
       note.value = h.note;
-      note.addEventListener('input', () => { h.note = note.value; TQ.save(); });
+      const saved = el('span', { class: 'saved', 'aria-live': 'polite' });
+      note.addEventListener('input', () => { h.note = note.value; TQ.save(); saved.textContent = 'Đã lưu ✓'; });
       return el('article', { class: 'panel entry' },
         el('p', { class: 'sub' }, `${new Date(h.ts).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })} · ${TYPE[h.type]}`),
         h.question ? el('p', { class: 'question' }, `“${h.question}”`) : null,
         el('p', {}, el('b', {}, h.summary)),
         h.quote ? el('p', { class: 'sub' }, h.quote) : null,
-        note);
+        note, saved);
     });
 
     root.replaceChildren(el('h2', {}, 'Nhật ký'),
       el('p', { class: 'note' }, `Chuỗi hiện tại ${TQ.state.visits.streak} ngày, dài nhất ${TQ.state.visits.best} ngày. Dữ liệu chỉ nằm trên máy này, nhớ sao lưu thỉnh thoảng.`),
       el('div', { class: 'row' },
-        el('button', { type: 'button', class: 'btn', onclick: backup }, 'Sao lưu (tải file JSON)'),
-        el('button', { type: 'button', class: 'btn', onclick: () => file.click() }, 'Khôi phục từ file'), file),
+        el('button', { type: 'button', class: 'btn', onclick: backup }, 'Sao lưu'),
+        el('button', { type: 'button', class: 'btn', onclick: () => file.click() }, 'Khôi phục'), file),
       history.length ? el('div', {}, entries) : el('p', { class: 'note' }, 'Chưa có lần xem nào. Rút một lá để bắt đầu.'),
       history.length > journalLimit
         ? el('button', { type: 'button', class: 'btn', onclick: () => { journalLimit += 30; TQ.renderJournal(root); } }, 'Xem thêm')

@@ -99,7 +99,7 @@
       const values = [];
       const coins = el('div', { class: 'coins' }, [0, 1, 2].map(() => el('span', { class: 'coin' }, '?')));
       const list = el('div', { class: 'casting' });
-      const button = el('button', { type: 'button', class: 'btn primary' }, 'Gieo hào 1 (dưới cùng)');
+      const button = el('button', { type: 'button', class: 'btn primary cast-btn' }, 'Gieo hào 1 (dưới cùng)');
 
       button.addEventListener('click', () => {
         button.disabled = true;

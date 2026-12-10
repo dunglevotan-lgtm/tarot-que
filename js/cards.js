@@ -31,16 +31,18 @@ TQ.fallbackArt = function (card) {
   return svg;
 };
 
-TQ.cardSources = function (card) {
+TQ.cardSources = function (card, thumb) {
   const list = [];
   if (TQ.theme.artFolder) list.push(`${TQ.theme.artFolder}/${card.id}.jpg`);
+  if (thumb) list.push(`assets/thumbs/${card.id}.jpg`);
   list.push(`assets/cards/${card.id}.jpg`);
   return list;
 };
 
-TQ.cardFace = function (card, reversed, lazy) {
-  const sources = TQ.cardSources(card);
-  const img = TQ.el('img', { alt: `${card.name} (${card.nameVi})`, loading: lazy ? 'lazy' : 'eager', decoding: 'async' });
+/* thumb = ảnh nhỏ, tải trễ (dùng cho thư viện để đỡ tốn dung lượng di động). */
+TQ.cardFace = function (card, reversed, thumb) {
+  const sources = TQ.cardSources(card, thumb);
+  const img = TQ.el('img', { alt: `${card.name} (${card.nameVi})`, loading: thumb ? 'lazy' : 'eager', decoding: 'async' });
   img.addEventListener('error', () => {
     if (sources.length) img.src = sources.shift();
     else img.remove();
