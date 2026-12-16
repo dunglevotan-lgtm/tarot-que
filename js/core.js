@@ -17,6 +17,9 @@ TQ.el = function (tag, attrs, ...children) {
   return node;
 };
 
+/* Thay nội dung của một phần tử, bỏ qua null/false (replaceChildren sẽ in chữ "null"). */
+TQ.mount = (root, ...nodes) => root.replaceChildren(...nodes.flat().filter(Boolean));
+
 /* ---------- Ngày, tuần, ngẫu nhiên ---------- */
 TQ.pad = (n) => String(n).padStart(2, '0');
 TQ.dateKey = (d = new Date()) => `${d.getFullYear()}-${TQ.pad(d.getMonth() + 1)}-${TQ.pad(d.getDate())}`;
@@ -54,7 +57,7 @@ TQ.hash = function (text) {
 
 /* ---------- Lưu trữ ---------- */
 TQ.STORE_KEY = 'tarot_que_v1';
-TQ.emptyState = () => ({ daily: {}, seen: {}, visits: { last: '', streak: 0, best: 0 }, history: [], useOriginal: false });
+TQ.emptyState = () => ({ daily: {}, seen: {}, visits: { last: '', streak: 0, best: 0 }, history: [], useOriginal: false, fx: true });
 
 TQ.loadState = function () {
   try {
@@ -157,9 +160,12 @@ TQ.applyTheme = function () {
   const [r, g, b] = TQ.theme.vars['--bg'].match(/[0-9a-f]{2}/gi).map((x) => parseInt(x, 16));
   root.style.colorScheme = (r * 299 + g * 587 + b * 114) / 1000 > 128 ? 'light' : 'dark';
   document.querySelector('meta[name="theme-color"]').content = TQ.theme.vars['--bg2'];
-  document.getElementById('theme-name').textContent =
-    `${weekly.label} · ${weekly.ichingLabel}` + (overridden ? ' (đang xem bộ gốc)' : '');
+  document.getElementById('theme-name').textContent = weekly.label;
+  document.getElementById('theme-sub').textContent =
+    `Kinh Dịch: ${weekly.ichingLabel}` + (overridden ? ' · đang xem bộ gốc' : '');
   const toggle = document.getElementById('theme-toggle');
   toggle.hidden = weekly === original;
   toggle.textContent = overridden ? 'Theo chủ đề tuần' : 'Dùng bộ gốc';
+  TQ.applyWorld(TQ.theme);
+  TQ.fx.setWorld(TQ.theme.fx);
 };

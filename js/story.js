@@ -4,7 +4,8 @@
 (function () {
   const W = 1080;
   const H = 1920;
-  const FONT = 'Cambria, "Palatino Linotype", "Noto Serif", Georgia, serif';
+  const FONT = '"Cormorant Garamond", "Palatino Linotype", Georgia, serif';
+  const UI = '"Be Vietnam Pro", system-ui, sans-serif';
 
   function wrap(ctx, text, maxWidth) {
     const lines = [];
@@ -20,10 +21,73 @@
     return lines;
   }
 
-  function write(ctx, text, y, size, color, style = '') {
+  function write(ctx, text, y, size, color, style = '', spacing = 0, family = FONT) {
     ctx.fillStyle = color;
-    ctx.font = `${style} ${size}px ${FONT}`;
+    ctx.font = `${style} ${size}px ${family}`;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
     ctx.fillText(text, W / 2, y, W - 120);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  }
+
+  function diamond(ctx, x, y, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r, y);
+    ctx.lineTo(x, y + r);
+    ctx.lineTo(x - r, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function divider(ctx, c, x, y) {
+    for (const dir of [-1, 1]) {
+      const g = ctx.createLinearGradient(x, 0, x + dir * 300, 0);
+      g.addColorStop(0, c['--frame']);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(dir > 0 ? x + 24 : x - 324, y - 1.5, 300, 3);
+    }
+    ctx.fillStyle = c['--frame'];
+    diamond(ctx, x, y, 12);
+  }
+
+  /* Hạt nền theo thế giới (cùng gốc ngày nên mỗi ngày một kiểu, mở lại vẫn y hệt). */
+  function decorate(ctx, c, seedText) {
+    let seed = TQ.hash(`${seedText}|${TQ.theme.id}`);
+    const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    const fx = TQ.theme.fx || {};
+    const glow = ctx.createRadialGradient(W / 2, 760, 40, W / 2, 760, 760);
+    glow.addColorStop(0, c['--glow']);
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = fx.color || c['--accent'];
+    ctx.strokeStyle = fx.color || c['--accent'];
+    const pts = Array.from({ length: fx.type === 'nodes' ? 34 : 70 }, () => [rnd() * W, rnd() * H, rnd()]);
+    if (fx.type === 'nodes') {
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.22;
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          if (Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) < 230) {
+            ctx.beginPath();
+            ctx.moveTo(pts[i][0], pts[i][1]);
+            ctx.lineTo(pts[j][0], pts[j][1]);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+    for (const [x, y, k] of pts) {
+      ctx.globalAlpha = 0.18 + k * 0.5;
+      if (fx.type === 'stars' && k > 0.8) diamond(ctx, x, y, 9);
+      else {
+        ctx.beginPath();
+        ctx.arc(x, y, 1.5 + k * (fx.type === 'dust' ? 5 : 3), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   function drawCard(ctx, card, reversed, img, x, y, w, h, colors) {
@@ -89,20 +153,28 @@
     const ctx = canvas.getContext('2d');
     const c = TQ.theme.vars;
 
+    await Promise.all(['600 40px "Cormorant Garamond"', 'italic 500 40px "Cormorant Garamond"', '500 30px "Be Vietnam Pro"']
+      .map((f) => (document.fonts ? document.fonts.load(f, 'Tarot Quẻ ngày ơ ư ế') : null))).catch(() => {});
+
     const bg = ctx.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, c['--bg2']);
     bg.addColorStop(1, c['--bg']);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
+    decorate(ctx, c, result.date);
+    // Khung đôi + 4 góc hình thoi
     ctx.strokeStyle = c['--frame'];
     ctx.lineWidth = 4;
     ctx.strokeRect(36, 36, W - 72, H - 72);
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(52, 52, W - 104, H - 104);
+    ctx.strokeRect(54, 54, W - 108, H - 108);
+    ctx.fillStyle = c['--frame'];
+    for (const [x, y] of [[45, 45], [W - 45, 45], [45, H - 45], [W - 45, H - 45]]) diamond(ctx, x, y, 14);
     ctx.textAlign = 'center';
 
-    write(ctx, 'TAROT & QUẺ HÔM NAY', 150, 58, c['--accent'], 'bold');
-    write(ctx, `Ngày ${TQ.viDate(result.date)}`, 212, 38, c['--muted']);
+    write(ctx, 'TAROT & QUẺ HÔM NAY', 150, 60, c['--accent'], '600', 8);
+    write(ctx, `Ngày ${TQ.viDate(result.date)}`, 208, 36, c['--muted'], '500', 0, UI);
+    divider(ctx, c, W / 2, 246);
 
     if (result.cards) {
       const images = await Promise.all(result.cards.map((x) => TQ.loadCardImage(x.card)));
@@ -138,16 +210,16 @@
       }
     }
 
-    write(ctx, result.headline, 1355, 56, c['--text'], 'bold');
-    if (result.verdict) write(ctx, result.verdict, 1455, 88, c['--accent'], 'bold');
+    write(ctx, result.headline, 1355, 64, c['--text'], '600');
+    if (result.verdict) write(ctx, result.verdict, 1455, 96, c['--accent'], '700', 6);
 
-    ctx.font = `italic 52px ${FONT}`;
+    ctx.font = `italic 500 56px ${FONT}`;
     const quote = wrap(ctx, `“${result.quote}”`, W - 200).slice(0, 4);
     const start = result.verdict ? 1565 : 1495;
-    quote.forEach((line, i) => write(ctx, line, start + i * 72, 52, c['--text'], 'italic'));
+    quote.forEach((line, i) => write(ctx, line, start + i * 74, 56, c['--text'], 'italic 500'));
 
     const host = /^(localhost|127\.|\[::1\])/.test(location.host) ? '' : location.host;
-    write(ctx, host || 'Tarot & Quẻ Hôm Nay', H - 90, 36, c['--accent']);
+    write(ctx, host || 'Tarot & Quẻ Hôm Nay', H - 92, 32, c['--accent'], '500', 2, UI);
     return canvas;
   };
 

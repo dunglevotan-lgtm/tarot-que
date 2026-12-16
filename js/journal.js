@@ -5,9 +5,27 @@
   const el = TQ.el;
   const TYPE = { daily: 'Năng lượng hôm nay', ask: 'Hỏi Tarot', iching: 'Kinh Dịch', yesno: 'Có / Không' };
   let libraryKind = 'tarot';
+  let suit = 'all';
   let journalLimit = 30;
 
-  /* ---------- Thư viện ---------- */
+  /* ---------- Sổ tay = Thư viện + Nhật ký ---------- */
+  const notebookSwitch = (active) => el('div', { class: 'seg', role: 'group', 'aria-label': 'Sổ tay' },
+    [['library', 'Thư viện', 'grid'], ['journal', 'Nhật ký', 'pen']].map(([id, label, icon]) =>
+      el('button', {
+        type: 'button', class: `btn ${active === id ? 'active' : ''}`, 'aria-pressed': String(active === id),
+        onclick: () => { location.hash = id; },
+      }, TQ.icon(icon), label)));
+
+  function ring(done, total) {
+    const r = 26;
+    const c = 2 * Math.PI * r;
+    const bar = TQ.svg('circle', { class: 'bar', cx: 31, cy: 31, r, 'stroke-dasharray': c, 'stroke-dashoffset': c });
+    requestAnimationFrame(() => requestAnimationFrame(() => bar.setAttribute('stroke-dashoffset', c * (1 - done / total))));
+    const svg = TQ.svg('svg', { viewBox: '0 0 62 62', 'aria-hidden': 'true' });
+    svg.append(TQ.svg('circle', { class: 'track', cx: 31, cy: 31, r }), bar);
+    return svg;
+  }
+
   function tarotDetail(card) {
     const side = (title, r) => el('details', { open: title === 'Lá xuôi' },
       el('summary', {}, title), el('blockquote', {}, r.quote), TQ.readingSections(r));
@@ -30,10 +48,14 @@
     const items = isTarot ? TQ.cards : TQ.hexes;
     const keyOf = (x) => (isTarot ? `t:${x.id}` : `h:${x.id}`);
     const count = items.filter((x) => seen[keyOf(x)]).length;
+    const shown = isTarot && suit !== 'all'
+      ? items.filter((x) => (suit === 'major' ? x.arcana === 'major' : x.suit === suit)) : items;
 
-    const tiles = items.map((x) => {
+    const tiles = shown.map((x) => {
       const date = seen[keyOf(x)];
-      const art = isTarot ? TQ.cardFace(x, false, true) : el('div', { class: 'board mini' }, TQ.hexFigure(x.lines));
+      // Lá chưa gặp chỉ vẽ lưng bài bằng CSS, không tải ảnh nào
+      const art = !date ? el('div', { class: 'tile-art' })
+        : isTarot ? TQ.cardFace(x, false, true) : el('div', { class: 'board mini' }, TQ.hexFigure(x.lines));
       const title = isTarot ? x.nameVi : `${x.id}. ${x.name}`;
       return el('button', {
         type: 'button', class: `tile ${date ? 'seen' : 'unseen'}`,
@@ -46,14 +68,23 @@
       }, art, el('b', {}, date ? title : '? ? ?'), el('small', {}, date ? TQ.viDate(date) : 'Chưa gặp'));
     });
 
-    const choose = (kind, label) => el('button', {
-      type: 'button', class: `btn ${libraryKind === kind ? 'active' : ''}`,
-      onclick: () => { libraryKind = kind; TQ.renderLibrary(root); },
-    }, label);
+    const kinds = el('div', { class: 'seg', role: 'group', 'aria-label': 'Loại' },
+      [['tarot', '78 lá Tarot'], ['iching', '64 quẻ Dịch']].map(([kind, label]) => el('button', {
+        type: 'button', class: `btn small ${libraryKind === kind ? 'active' : ''}`,
+        onclick: () => { libraryKind = kind; TQ.renderLibrary(root); },
+      }, label)));
+    const filters = isTarot ? el('div', { class: 'filters' }, TQ.GROUPS.map(([id, label]) => el('button', {
+      type: 'button', class: `chip ${suit === id ? 'active' : ''}`, 'aria-pressed': String(suit === id),
+      onclick: () => { suit = id; TQ.renderLibrary(root); },
+    }, label))) : null;
 
-    root.replaceChildren(el('h2', {}, 'Thư viện'),
-      el('div', { class: 'row switch' }, choose('tarot', '78 lá Tarot'), choose('iching', '64 quẻ Dịch')),
-      el('p', { class: 'note' }, `Đã gặp ${count}/${items.length}.`),
+    TQ.mount(root, 
+      TQ.titleBlock('Sổ tay', 'Lá bài và quẻ đã gặp sẽ sáng lên, kèm ngày gặp gần nhất.'),
+      notebookSwitch('library'), kinds,
+      el('div', { class: 'progress' }, ring(count, items.length),
+        el('div', {}, el('b', {}, `${count}/${items.length}`), el('br'),
+          el('span', { class: 'sub' }, count ? 'đã gặp, còn nhiều điều chờ bạn' : 'chưa gặp, rút một lá để bắt đầu'))),
+      filters,
       el('div', { class: `grid ${libraryKind}` }, tiles));
   };
 
@@ -130,27 +161,42 @@
       }
     });
 
-    const entries = history.slice(0, journalLimit).map((h) => {
-      const note = el('textarea', { rows: 2, maxlength: 2000, placeholder: 'Ghi chú đối chiếu cuối ngày: chuyện gì đã xảy ra?' });
+    const ICON = { daily: 'sun', ask: 'cards', iching: 'hexagram', yesno: 'question' };
+    const timeline = el('div', { class: 'timeline' });
+    let lastDay = '';
+    for (const h of history.slice(0, journalLimit)) {
+      const when = new Date(h.ts);
+      const dayKey = TQ.dateKey(when);
+      if (dayKey !== lastDay) {
+        lastDay = dayKey;
+        timeline.append(el('p', { class: 'day-label' },
+          when.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })));
+      }
+      const note = el('textarea', { rows: 2, maxlength: 2000, 'aria-label': 'Ghi chú cuối ngày', placeholder: 'Ghi chú đối chiếu cuối ngày: chuyện gì đã xảy ra?' });
       note.value = h.note;
       const saved = el('span', { class: 'saved', 'aria-live': 'polite' });
-      note.addEventListener('input', () => { h.note = note.value; TQ.save(); saved.textContent = 'Đã lưu ✓'; });
-      return el('article', { class: 'panel entry' },
-        el('p', { class: 'sub' }, `${new Date(h.ts).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })} · ${TYPE[h.type]}`),
+      note.addEventListener('input', () => { h.note = note.value; TQ.save(); saved.textContent = 'Đã lưu'; });
+      timeline.append(el('article', { class: 'panel entry' },
+        el('p', { class: 'meta' }, TQ.icon(ICON[h.type]),
+          `${when.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} · ${TYPE[h.type]}`),
         h.question ? el('p', { class: 'question' }, `“${h.question}”`) : null,
-        el('p', {}, el('b', {}, h.summary)),
+        el('p', { class: 'sum' }, h.summary),
         h.quote ? el('p', { class: 'sub' }, h.quote) : null,
-        note, saved);
-    });
+        note, saved));
+    }
 
-    root.replaceChildren(el('h2', {}, 'Nhật ký'),
-      el('p', { class: 'note' }, `Chuỗi hiện tại ${TQ.state.visits.streak} ngày, dài nhất ${TQ.state.visits.best} ngày. Dữ liệu chỉ nằm trên máy này, nhớ sao lưu thỉnh thoảng.`),
-      el('div', { class: 'row' },
-        el('button', { type: 'button', class: 'btn', onclick: backup }, 'Sao lưu'),
-        el('button', { type: 'button', class: 'btn', onclick: () => file.click() }, 'Khôi phục'), file),
-      history.length ? el('div', {}, entries) : el('p', { class: 'note' }, 'Chưa có lần xem nào. Rút một lá để bắt đầu.'),
+    TQ.mount(root, 
+      TQ.titleBlock('Sổ tay', `Chuỗi hiện tại ${TQ.state.visits.streak} ngày, dài nhất ${TQ.state.visits.best} ngày.`),
+      notebookSwitch('journal'),
+      el('div', { class: 'panel ornate' },
+        el('p', { class: 'note' }, 'Dữ liệu chỉ nằm trên máy này. Nhớ sao lưu thỉnh thoảng để không mất.'),
+        el('div', { class: 'row' },
+          el('button', { type: 'button', class: 'btn', onclick: backup }, TQ.icon('download'), 'Sao lưu'),
+          el('button', { type: 'button', class: 'btn', onclick: () => file.click() }, TQ.icon('share'), 'Khôi phục'), file)),
+      history.length ? timeline : el('p', { class: 'note' }, 'Chưa có lần xem nào. Rút một lá để bắt đầu.'),
       history.length > journalLimit
-        ? el('button', { type: 'button', class: 'btn', onclick: () => { journalLimit += 30; TQ.renderJournal(root); } }, 'Xem thêm')
+        ? el('div', { class: 'row' },
+          el('button', { type: 'button', class: 'btn', onclick: () => { journalLimit += 30; TQ.renderJournal(root); } }, 'Xem thêm'))
         : null);
   };
 })();

@@ -63,7 +63,7 @@
 
   function board(cast) {
     const column = (title, hex, moving) => el('div', { class: 'hex-col' },
-      el('small', {}, title), TQ.hexFigure(hex.lines, moving), el('b', {}, `${hex.id}. ${hex.name}`), el('span', { class: 'han' }, hex.han));
+      el('small', {}, title), TQ.hexFigure(hex.lines, moving), el('b', {}, `${hex.id}. ${hex.name}`), el('span', { class: 'han', lang: 'zh' }, hex.han));
     return el('div', { class: 'board drop-in' },
       column('Quẻ Chủ', cast.primary, cast.moving),
       column('Quẻ Hỗ', cast.mutual, []),
@@ -75,7 +75,7 @@
     const work = el('div', {});
     const out = el('div', {});
     const modes = [['coin', 'Gieo 3 đồng xu'], ['quick', 'Lập quẻ nhanh']];
-    const switcher = el('div', { class: 'row switch' }, modes.map(([id, label]) =>
+    const switcher = el('div', { class: 'seg', role: 'group', 'aria-label': 'Cách lập quẻ' }, modes.map(([id, label]) =>
       el('button', { type: 'button', class: 'btn', 'data-mode': id, onclick: () => setMode(id) }, label)));
 
     function finish(cast, method) {
@@ -91,15 +91,19 @@
         + (cast.moving.length ? ` · Hào động ${cast.moving.map((i) => i + 1).join(', ')}` : ''),
         result.quote);
       out.replaceChildren(board(cast), TQ.ichingResult(result),
-        el('button', { type: 'button', class: 'btn', onclick: () => TQ.renderIching(root) }, 'Lập quẻ khác'));
+        el('div', { class: 'row' },
+          el('button', { type: 'button', class: 'btn', onclick: () => TQ.renderIching(root) }, TQ.icon('again'), 'Lập quẻ khác')));
       out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const r = out.firstChild.getBoundingClientRect();
+      TQ.burst(r.left + r.width / 2, Math.max(120, Math.min(r.top + 80, innerHeight / 2)));
     }
 
     function coinMode() {
       const values = [];
       const coins = el('div', { class: 'coins' }, [0, 1, 2].map(() => el('span', { class: 'coin' }, '?')));
       const list = el('div', { class: 'casting' });
-      const button = el('button', { type: 'button', class: 'btn primary cast-btn' }, 'Gieo hào 1 (dưới cùng)');
+      const label = el('span', {}, 'Gieo hào 1 (dưới cùng)');
+      const button = el('button', { type: 'button', class: 'btn primary cast-btn' }, TQ.icon('coin'), label);
 
       button.addEventListener('click', () => {
         button.disabled = true;
@@ -116,7 +120,7 @@
             el('small', {}, `Hào ${values.length}: ${LINE_NAME[toss.sum]}`),
             TQ.hexFigure([toss.sum % 2], moving ? [0] : [])));
           if (values.length < 6) {
-            button.textContent = `Gieo hào ${values.length + 1}`;
+            label.textContent = `Gieo hào ${values.length + 1}`;
             button.disabled = false;
           } else {
             button.hidden = true;
@@ -154,8 +158,8 @@
         finish(castFromNumbers(mod(x, 8), mod(y, 8), mod(x + y, 6)), `Lập quẻ theo hai số ${x} và ${y}`);
       };
 
-      work.replaceChildren(el('div', { class: 'panel' },
-        el('button', { type: 'button', class: 'btn primary', onclick: byTime }, 'Lập quẻ theo giờ hiện tại'),
+      work.replaceChildren(el('div', { class: 'panel ornate' },
+        el('button', { type: 'button', class: 'btn primary', onclick: byTime }, TQ.icon('clock'), 'Lập quẻ theo giờ hiện tại'),
         el('p', { class: 'note' }, 'hoặc nghĩ đến việc cần hỏi rồi nhập hai số bất kỳ:'),
         el('div', { class: 'row' }, a, b), error,
         el('button', { type: 'button', class: 'btn', onclick: byNumbers }, 'Lập quẻ theo hai số'),
@@ -169,7 +173,8 @@
       else quickMode();
     }
 
-    root.replaceChildren(el('h2', {}, 'Kinh Dịch · 64 quẻ'),
+    root.replaceChildren(
+      TQ.titleBlock('Kinh Dịch', 'Gieo quẻ để nhìn một tình huống từ ba góc: hiện tại, diễn biến ngầm và xu hướng.'),
       el('label', { for: 'ic-q' }, 'Câu hỏi'), question, switcher, work, out);
     setMode('coin');
   };

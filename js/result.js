@@ -9,9 +9,18 @@
     ['Hồng phấn', '#e39bab'], ['Trắng ngà', '#f2ecdc'], ['Nâu gỗ', '#7b5233'], ['Xám khói', '#8b8f96'],
   ];
   const HOURS = ['07h–09h', '09h–11h', '11h–13h', '13h–15h', '15h–17h', '17h–19h', '19h–21h', '21h–23h'];
-  const AREAS = ['Công việc', 'Tài lộc', 'Tình cảm', 'Tinh thần'];
+  const AREAS = [['Công việc', 'briefcase'], ['Tài lộc', 'coin'], ['Tình cảm', 'heart'], ['Tinh thần', 'lotus']];
 
   TQ.VERDICT = { yes: 'CÓ', no: 'KHÔNG', wait: 'KHOAN VỘI' };
+
+  /* Tiêu đề mỗi màn hình: chữ lớn + đường kẻ trang trí. */
+  TQ.titleBlock = (title, sub) => el('div', { class: 'title-block' },
+    el('h2', {}, title), sub ? el('p', {}, sub) : null, el('div', { class: 'divider', 'aria-hidden': 'true' }));
+
+  /* Các bước nghi thức: đang ở bước nào (0-based). */
+  TQ.steps = (labels, active) => el('ol', { class: 'steps', 'aria-label': 'Các bước' }, labels.map((text, i) =>
+    el('li', { class: `step ${i === active ? 'on' : ''} ${i < active ? 'done' : ''}`, 'aria-current': i === active ? 'step' : null },
+      el('b', {}, i < active ? '✓' : String(i + 1)), el('span', {}, text))));
 
   TQ.averageScores = (readings) => AREAS.map((_, i) =>
     Math.round(readings.reduce((sum, r) => sum + r.scores[i], 0) / readings.length));
@@ -19,34 +28,39 @@
   TQ.indices = function (scores, seed, action) {
     const h = (salt) => TQ.hash(`${seed}|${salt}`);
     const color = COLORS[h('color') % COLORS.length];
-    const swatch = el('span', { class: 'swatch' });
-    swatch.style.background = color[1];
-    return el('div', { class: 'panel indices' },
+    const swatch = el('span', { class: 'swatch', style: `background:${color[1]};color:${color[1]}` });
+    return el('div', { class: 'panel indices ornate' },
       el('h3', {}, 'Chỉ số hôm nay'),
-      el('div', { class: 'stars-grid' }, AREAS.map((name, i) => el('div', { class: 'star-row' },
+      el('div', { class: 'meters' }, AREAS.map(([name, icon], i) => el('div', { class: 'meter' },
+        el('span', { class: 'ic' }, TQ.icon(icon)),
         el('span', {}, name),
-        el('span', { class: 'stars', 'aria-label': `${scores[i]} trên 5 sao` },
-          '★'.repeat(scores[i]), el('em', {}, '★'.repeat(5 - scores[i])))))),
+        el('span', { class: 'stars', role: 'img', 'aria-label': `${scores[i]} trên 5 sao` },
+          [0, 1, 2, 3, 4].map((k) => {
+            const star = TQ.icon('star', k < scores[i] ? 'on' : 'off');
+            star.style.setProperty('--k', k);
+            return star;
+          }))))),
       el('div', { class: 'lucky' },
-        el('div', {}, el('small', {}, 'Màu may mắn'), el('b', {}, swatch, color[0])),
-        el('div', {}, el('small', {}, 'Con số'), el('b', {}, String(h('number') % 99 + 1))),
-        el('div', {}, el('small', {}, 'Giờ thuận'), el('b', {}, HOURS[h('hour') % HOURS.length]))),
-      el('p', { class: 'action' }, el('b', {}, 'Việc nhỏ nên làm: '), action));
+        el('div', { class: 'lucky-item' }, el('small', {}, 'Màu may mắn'), swatch, el('b', {}, color[0])),
+        el('div', { class: 'lucky-item' }, el('small', {}, 'Con số'), el('span', { class: 'big' }, String(h('number') % 99 + 1))),
+        el('div', { class: 'lucky-item' }, el('small', {}, 'Giờ thuận'), TQ.icon('clock'), el('b', {}, HOURS[h('hour') % HOURS.length]))),
+      el('p', { class: 'callout' }, TQ.icon('leaf'), el('span', {}, el('b', {}, 'Việc nhỏ nên làm hôm nay'), action)));
   };
 
   TQ.keywords = (list) => el('div', { class: 'chips' }, list.map((k) => el('span', {}, k)));
 
   TQ.readingSections = function (r) {
-    const block = (title, body) => el('div', { class: 'block' }, el('h4', {}, title), el('p', {}, body));
+    const block = (icon, title, body, cls = '') => el('div', { class: `block ${cls}` },
+      el('h4', {}, TQ.icon(icon), title), typeof body === 'string' ? el('p', {}, body) : body);
     return el('div', { class: 'reading' },
-      el('div', { class: 'block' }, el('h4', {}, 'Từ khóa'), TQ.keywords(r.keywords)),
-      block('Thông điệp chính', r.message),
-      block('Công việc', r.work),
-      block('Tài chính', r.money),
-      block('Tình cảm', r.love),
+      block('tag', 'Từ khóa', TQ.keywords(r.keywords)),
+      block('quote', 'Thông điệp chính', r.message, 'lead'),
+      block('briefcase', 'Công việc', r.work),
+      block('coin', 'Tài chính', r.money),
+      block('heart', 'Tình cảm', r.love),
       el('div', { class: 'do-dont' },
-        el('div', { class: 'block do' }, el('h4', {}, 'Nên làm'), el('p', {}, r.do)),
-        el('div', { class: 'block avoid' }, el('h4', {}, 'Nên tránh'), el('p', {}, r.avoid))));
+        block('check', 'Nên làm', r.do, 'do'),
+        block('cross', 'Nên tránh', r.avoid, 'avoid')));
   };
 
   /* ---------- Copy Prompt ---------- */
@@ -106,9 +120,9 @@
 
   TQ.actionButtons = (result) => el('div', { class: 'row actions' },
     el('button', { type: 'button', class: 'btn primary', onclick: () => TQ.showStory(result) },
-      'Tải ảnh lưu niệm (Story 9:16)'),
+      TQ.icon('image'), 'Tải ảnh lưu niệm (Story 9:16)'),
     el('button', { type: 'button', class: 'btn', onclick: () => TQ.copy(TQ.buildPrompt(result)) },
-      'Copy Prompt luận sâu'));
+      TQ.icon('copy'), 'Copy Prompt luận sâu'));
 
   /* Kết quả Tarot: chỉ số ở trên, luận từng lá ở dưới. */
   TQ.tarotResult = function (result, withActions = true) {
@@ -117,7 +131,7 @@
     const seed = `${result.date}|${result.cards.map((x) => x.card.id + x.reversed).join()}`;
     return el('div', { class: 'result' },
       TQ.indices(TQ.averageScores(readings), seed, last.action),
-      result.cards.map((item, i) => el('article', { class: 'panel' },
+      result.cards.map((item, i) => el('article', { class: 'panel ornate' },
         el('h3', {}, `${item.label}: ${item.card.nameVi}`),
         el('p', { class: 'sub' }, `${item.card.name} · ${item.reversed ? 'Lá ngược' : 'Lá xuôi'}`),
         el('blockquote', {}, readings[i].quote),
@@ -128,19 +142,19 @@
   /* Kết quả quẻ: chủ → hào động → hỗ → biến. */
   TQ.ichingResult = function (result, withActions = true) {
     const { primary, mutual, changed, moving } = result.cast;
-    const brief = (title, hex, hint) => el('article', { class: 'panel' },
+    const brief = (title, hex, hint) => el('article', { class: 'panel ornate' },
       el('h3', {}, `${title}: ${hex.id}. ${hex.name} (${hex.han})`),
       el('p', { class: 'sub' }, hint),
       TQ.keywords(hex.keywords),
       el('p', {}, hex.message));
     return el('div', { class: 'result' },
       TQ.indices(primary.scores, `${result.date}|h${primary.id}|${moving.join('')}`, primary.action),
-      el('article', { class: 'panel' },
+      el('article', { class: 'panel ornate' },
         el('h3', {}, `Quẻ Chủ: ${primary.id}. ${primary.name} (${primary.han})`),
         el('p', { class: 'sub' }, primary.image),
         el('blockquote', {}, primary.quote),
         TQ.readingSections(primary)),
-      el('article', { class: 'panel' },
+      el('article', { class: 'panel ornate' },
         el('h3', {}, 'Hào động'),
         moving.length
           ? el('ul', { class: 'line-list' }, moving.map((i) =>

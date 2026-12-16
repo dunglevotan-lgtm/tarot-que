@@ -52,13 +52,45 @@ TQ.cardFace = function (card, reversed, thumb) {
     TQ.el('div', { class: 'art' }, TQ.fallbackArt(card), img));
 };
 
-TQ.cardBack = () => TQ.el('div', { class: 'card-back' }, TQ.el('span', {}, TQ.theme.symbol));
+TQ.cardBack = () => TQ.el('div', { class: 'card-back' });
 
-/* Lá bài lật 3D; gọi flip() để lật. */
+TQ.GROUPS = [['all', 'Tất cả'], ['major', 'Ẩn chính'], ['wands', 'Gậy'], ['cups', 'Cốc'], ['swords', 'Kiếm'], ['pentacles', 'Tiền']];
+
+/* Lá bài lật 3D, có hào quang. Sau khi lật xong có thể chạm/rê để nghiêng lá bài và lóe ánh sáng. */
 TQ.flipCard = function (card, reversed) {
-  const node = TQ.el('div', { class: 'flip' },
-    TQ.el('div', { class: 'flip-inner' }, TQ.cardBack(), TQ.cardFace(card, reversed)));
-  return { node, flip: () => node.classList.add('is-flipped') };
+  const face = TQ.cardFace(card, reversed);
+  const node = TQ.el('div', { class: 'flip', style: 'touch-action: pan-y' },
+    TQ.el('div', { class: 'aura' }), TQ.el('div', { class: 'flip-inner' }, TQ.cardBack(), face));
+  let tilt = false;
+  const reset = () => {
+    node.style.setProperty('--rx', '0deg');
+    node.style.setProperty('--ry', '0deg');
+    face.style.setProperty('--sheen', 0);
+  };
+  node.addEventListener('pointermove', (e) => {
+    if (!tilt) return;
+    const r = node.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    node.style.setProperty('--ry', `${((x - 0.5) * 18).toFixed(1)}deg`);
+    node.style.setProperty('--rx', `${((0.5 - y) * 14).toFixed(1)}deg`);
+    face.style.setProperty('--mx', `${(x * 100).toFixed(0)}%`);
+    face.style.setProperty('--my', `${(y * 100).toFixed(0)}%`);
+    face.style.setProperty('--sheen', 0.75);
+  });
+  for (const type of ['pointerleave', 'pointerup', 'pointercancel']) node.addEventListener(type, reset);
+  return {
+    node,
+    flip() {
+      node.classList.add('is-flipped');
+      setTimeout(() => { node.classList.add('settled'); tilt = true; }, 1700);
+      if (node.classList.contains('instant')) return;
+      setTimeout(() => {
+        const r = node.getBoundingClientRect();
+        TQ.burst(r.left + r.width / 2, r.top + r.height / 2);
+      }, 650);
+    },
+  };
 };
 
 /* Ảnh cho canvas; trả null nếu không tải được. */
@@ -79,7 +111,7 @@ TQ.loadCardImage = function (card) {
 TQ.hexFigure = function (lines, moving = []) {
   const box = TQ.el('div', { class: 'hex', 'aria-label': 'Hình quẻ' });
   for (let i = lines.length - 1; i >= 0; i--) {
-    box.append(TQ.el('div', { class: `yao ${lines[i] ? 'yang' : 'yin'}${moving.includes(i) ? ' moving' : ''}` },
+    box.append(TQ.el('div', { class: `yao ${lines[i] ? 'yang' : 'yin'}${moving.includes(i) ? ' moving' : ''}`, style: `--n:${i}` },
       TQ.el('i'), lines[i] ? null : TQ.el('i')));
   }
   return box;
